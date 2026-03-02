@@ -239,3 +239,4 @@ Selectors are defined in Page Objects following this priority order:
 4. CSS class — last resort; avoid where possible
 
 If a selector breaks after a UI change, update only the relevant Page Object — not every test that touches that element.
+# ezra-qa

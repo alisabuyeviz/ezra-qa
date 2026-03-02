@@ -1,0 +1,84 @@
+# .github/workflows/e2e.yml
+# Runs the Playwright E2E suite against the Ezra staging environment.
+#
+# Triggers:
+#   - Every push to main / develop branches (post-deploy smoke)
+#   - Every pull request targeting main (pre-merge regression)
+#   - Manual trigger (workflow_dispatch) for on-demand runs
+#
+# DESIGN DECISIONS:
+#   - Tests run with workers: 1 in CI to avoid race conditions on shared
+#     staging data. See playwright.config.ts for the workers setting.
+#   - Artifacts (trace, screenshots, HTML report) are uploaded on failure
+#     so engineers can debug without re-running locally.
+#   - Secrets are injected as environment variables — never hardcoded.
+
+name: Ezra E2E Tests
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      grep:
+        description: 'Test tag filter (e.g. @smoke, @TC-01)'
+        required: false
+        default: ''
+
+jobs:
+  e2e:
+    name: Playwright E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install chromium --with-deps
+
+      - name: Run E2E tests
+        env:
+          CI: true
+          BASE_URL:                ${{ secrets.BASE_URL }}
+          MEMBER_PORTAL_URL:       ${{ secrets.MEMBER_PORTAL_URL }}
+          TEST_MEMBER_A_EMAIL:     ${{ secrets.TEST_MEMBER_A_EMAIL }}
+          TEST_MEMBER_A_PASSWORD:  ${{ secrets.TEST_MEMBER_A_PASSWORD }}
+          TEST_MEMBER_B_EMAIL:     ${{ secrets.TEST_MEMBER_B_EMAIL }}
+          TEST_MEMBER_B_PASSWORD:  ${{ secrets.TEST_MEMBER_B_PASSWORD }}
+          STRIPE_MODE:             test
+        run: |
+          GREP="${{ github.event.inputs.grep }}"
+          if [ -n "$GREP" ]; then
+            npx playwright test --grep "$GREP" --reporter=github,html
+          else
+            npx playwright test --reporter=github,html
+          fi
+
+      - name: Upload HTML report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

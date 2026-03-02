@@ -1,0 +1,23 @@
+{
+  "name": "ezra-qa",
+  "version": "1.0.0",
+  "description": "Playwright E2E test suite for Ezra booking flow — Page Object Model",
+  "scripts": {
+    "test":         "playwright test",
+    "test:headed":  "playwright test --headed",
+    "test:debug":   "playwright test --debug",
+    "test:report":  "playwright show-report",
+    "test:tc01":    "playwright test --grep '@TC-01'",
+    "test:tc02":    "playwright test --grep '@TC-02'",
+    "test:tc03":    "playwright test --grep '@TC-03'",
+    "test:smoke":   "playwright test --grep '@smoke'",
+    "test:ci":      "playwright test --reporter=github,html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.41.0",
+    "dotenv": "^16.4.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
